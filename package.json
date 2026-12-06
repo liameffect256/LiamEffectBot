@@ -2,15 +2,16 @@
 {
   "name": "streetcredbot",
   "version": "1.0.0",
-  "description": "StreetCred WhatsApp Multi-Device Bot",
+  "type": "module",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "latest",
+    "@hapi/boom": "latest",
     "dotenv": "latest",
-    "pino": "latest"
+    "pino": "latest",
+    "qrcode-terminal": "latest"
   }
 }
-
