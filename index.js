@@ -1,24 +1,28 @@
 
 import 'dotenv/config';
+
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason
 } from '@whiskeysockets/baileys';
+
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 
-async function startBot() {
-  console.log('🤖 Starting StreetCredBot...');
+const BOT_NAME = process.env.BOT_NAME || 'StreetCred AI';
+const OWNER_NUMBER = (process.env.OWNER_NUMBER || '')
+  .replace(/\D/g, '');
 
-  const { state, saveCreds } =
-    await useMultiFileAuthState(
-      process.env.SESSION_FOLDER || 'auth_info_baileys'
-    );
+async function startBot() {
+  console.log(`Starting ${BOT_NAME}...`);
+
+  const { state, saveCreds } = await useMultiFileAuthState(
+    process.env.SESSION_FOLDER || 'auth_info_baileys'
+  );
 
   const sock = makeWASocket({
     auth: state,
-    logger: pino({ level: 'silent' }),
-    printQRInTerminal: false
+    logger: pino({ level: 'silent' })
   });
 
   sock.ev.on('creds.update', saveCreds);
@@ -27,22 +31,21 @@ async function startBot() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-      console.log('Scan this QR using your test WhatsApp:');
+      console.log('Scan this QR with your test WhatsApp:');
       qrcode.generate(qr, { small: true });
     }
 
     if (connection === 'open') {
-      console.log('✅ StreetCredBot connected!');
+      console.log(`✅ ${BOT_NAME} connected!`);
     }
 
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
 
       if (code !== DisconnectReason.loggedOut) {
-        console.log('Connection closed. Reconnecting...');
-        startBot();
+        console.log('Connection closed. Restart the bot to reconnect.');
       } else {
-        console.log('Logged out. Please pair again.');
+        console.log('WhatsApp logged out. Pair again.');
       }
     }
   });
@@ -54,9 +57,64 @@ async function startBot() {
       if (!message.message || message.key.fromMe) continue;
 
       const chat = message.key.remoteJid;
-      console.log('New message received from:', chat);
+      if (!chat || chat === 'status@broadcast') continue;
+
+      const sender = message.key.participant || chat;
+      const senderNumber = sender.split('@')[0].replace(/\D/g, '');
+
+      const isOwner =
+        OWNER_NUMBER.length > 0 &&
+        senderNumber === OWNER_NUMBER;
+
+      const content = message.message;
+      const text =
+        content.conversation ||
+        content.extendedTextMessage?.text ||
+        content.imageMessage?.caption ||
+        content.videoMessage?.caption ||
+        '';
+
+      const command = text.trim().toLowerCase();
+
+      if (command === '.owner') {
+        await sock.sendMessage(chat, {
+          text: `🤖 ${BOT_NAME}\nCreated by LiamEffect\nPowered by StreetCred.`
+        });
+      }
+
+      else if (command === '.menu' || command === '.help') {
+        await sock.sendMessage(chat, {
+          text:
+            `🤖 ${BOT_NAME} MENU\n\n` +
+            `.menu - Show commands\n` +
+            `.help - Get help\n` +
+            `.owner - About the creator\n` +
+            (isOwner
+              ? '\nOWNER COMMANDS\n.status - Check bot status\n.settings - Owner settings'
+              : '')
+        });
+      }
+
+      else if (command === '.status' && isOwner) {
+        await sock.sendMessage(chat, {
+          text: `✅ ${BOT_NAME} is online and connected.`
+        });
+      }
+
+      else if (command === '.settings' && isOwner) {
+        await sock.sendMessage(chat, {
+          text:
+            '🔐 OWNER SETTINGS\n\n' +
+            'Owner access verified.\n' +
+            'More controls are coming soon!'
+        });
+      }
+
+      console.log('Message received:', chat);
     }
   });
 }
 
-startBot().catch(console.error);
+startBot().catch((error) => {
+  console.error('Bot startup error:', error);
+});
