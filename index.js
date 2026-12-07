@@ -1,4 +1,4 @@
-
+7
 import 'dotenv/config';
 
 import makeWASocket, {
@@ -118,3 +118,5 @@ async function startBot() {
 startBot().catch((error) => {
   console.error('Bot startup error:', error);
 });
+
+import { GoogleGenAI } from '@google/genai';
