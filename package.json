@@ -13,5 +13,6 @@
     "dotenv": "latest",
     "pino": "latest",
     "qrcode-terminal": "latest"
+    "@google/genai": "latest"
   }
 }
