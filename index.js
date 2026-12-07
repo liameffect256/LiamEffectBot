@@ -13,6 +13,32 @@ const BOT_NAME = process.env.BOT_NAME || 'StreetCred AI';
 const OWNER_NUMBER = (process.env.OWNER_NUMBER || '')
   .replace(/\D/g, '');
 
+async function askStreetCredAI(userMessage) {
+  if (!ai) {
+    return 'StreetCred AI is currently being configured. Please try again later.';
+  }
+
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: userMessage,
+      config: {
+        systemInstruction:
+          'You are StreetCred AI, a friendly multilingual assistant created by LiamEffect. ' +
+          'You represent the StreetCred brand. Speak English, Luganda and other languages. ' +
+          'Be helpful, respectful, conversational and honest. ' +
+          'Never pretend to have performed actions you have not performed.'
+      }
+    });
+
+    return response.text ||
+      'Sorry, I could not generate a response. Please try again.';
+  } catch (error) {
+    console.error('StreetCred AI error:', error.message);
+    return 'Sorry bro, StreetCred AI is having a little technical problem. Try again shortly.';
+  }
+}
+
 async function startBot() {
   console.log(`Starting ${BOT_NAME}...`);
 
